@@ -49,6 +49,88 @@ class ProductoApiTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response['Content-Type'], 'application/json')
 
+    def test_product_create_returns_created_json_and_rejects_invalid_data(self):
+        response = self.client.post(
+            reverse('api_productos'),
+            {
+                'nombre': 'Llave ajustable',
+                'categoria': 'Herramientas',
+                'precio': 12500,
+                'stock': 6,
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        self.assertEqual(response.json()['nombre'], 'Llave ajustable')
+        self.assertTrue(
+            Producto.objects.filter(nombre='Llave ajustable', stock=6).exists()
+        )
+
+        response = self.client.post(
+            reverse('api_productos'),
+            {
+                'nombre': 'Producto inválido',
+                'categoria': 'Herramientas',
+                'precio': -1,
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('precio', response.json())
+        self.assertFalse(Producto.objects.filter(nombre='Producto inválido').exists())
+
+    def test_product_update_supports_patch_and_put_and_rejects_invalid_data(self):
+        detail_url = reverse('api_producto_detalle', args=[self.active_product.pk])
+
+        response = self.client.patch(
+            detail_url,
+            {'nombre': 'Taladro actualizado'},
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.active_product.refresh_from_db()
+        self.assertEqual(self.active_product.nombre, 'Taladro actualizado')
+
+        response = self.client.put(
+            detail_url,
+            {
+                'nombre': 'Taladro reemplazado',
+                'categoria': self.active_product.categoria,
+                'precio': 41000,
+                'stock': self.active_product.stock,
+                'archivado': self.active_product.archivado,
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.active_product.refresh_from_db()
+        self.assertEqual(self.active_product.nombre, 'Taladro reemplazado')
+        self.assertEqual(self.active_product.precio, 41000)
+
+        response = self.client.patch(
+            detail_url,
+            {'precio': -1},
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('precio', response.json())
+        self.active_product.refresh_from_db()
+        self.assertEqual(self.active_product.precio, 41000)
+
+    def test_product_delete_returns_no_content_and_removes_product(self):
+        response = self.client.delete(
+            reverse('api_producto_detalle', args=[self.active_product.pk])
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Producto.objects.filter(pk=self.active_product.pk).exists())
+
 
 class DashboardAndProductsTests(TestCase):
     def setUp(self):
