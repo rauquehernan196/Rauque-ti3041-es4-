@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from rest_framework import generics
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .forms import (
     ClienteLoginForm,
@@ -21,14 +22,21 @@ from .models import Producto
 from .serializers import ProductoSerializer
 
 
+class ProductoReadWritePermission(BasePermission):
+    def has_permission(self, request, view):
+        return request.method in SAFE_METHODS or request.user.is_authenticated
+
+
 class ProductoListAPIView(generics.ListCreateAPIView):
     queryset = Producto.objects.all()
     serializer_class = ProductoSerializer
+    permission_classes = (ProductoReadWritePermission,)
 
 
 class ProductoDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Producto.objects.all()
     serializer_class = ProductoSerializer
+    permission_classes = (ProductoReadWritePermission,)
 
 
 def index(request):

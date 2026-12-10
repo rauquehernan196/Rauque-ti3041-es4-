@@ -9,6 +9,11 @@ from .models import ConsultaCliente, Producto
 
 class ProductoApiTests(TestCase):
     def setUp(self):
+        self.api_superuser = get_user_model().objects.create_superuser(
+            username='api-admin',
+            email='api-admin@example.com',
+            password='ApiAdmin123!',
+        )
         self.active_product = Producto.objects.create(
             nombre='Taladro Percutor',
             categoria='Herramientas Eléctricas',
@@ -23,6 +28,19 @@ class ProductoApiTests(TestCase):
             stock=12,
             archivado=True,
         )
+
+    def get_superuser_access_token(self):
+        response = self.client.post(
+            reverse('token_obtain_pair'),
+            {
+                'username': 'api-admin',
+                'password': 'ApiAdmin123!',
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        return response.json()['access']
 
     def test_product_list_returns_all_products_as_json(self):
         response = self.client.get(reverse('api_productos'))
@@ -49,7 +67,87 @@ class ProductoApiTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response['Content-Type'], 'application/json')
 
+    def test_reads_are_public_and_writes_require_a_valid_jwt(self):
+        self.assertEqual(self.client.get(reverse('api_productos')).status_code, 200)
+
+        response = self.client.post(
+            reverse('api_productos'),
+            {},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 401)
+
+        detail_url = reverse('api_producto_detalle', args=[self.active_product.pk])
+        for method in ('put', 'patch'):
+            response = getattr(self.client, method)(
+                detail_url,
+                {},
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 401)
+
+        response = self.client.delete(detail_url)
+        self.assertEqual(response.status_code, 401)
+
+        response = self.client.post(
+            reverse('api_productos'),
+            {},
+            content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer invalid-token',
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_superuser_can_obtain_refresh_and_use_a_token_for_writes(self):
+        response = self.client.post(
+            reverse('token_obtain_pair'),
+            {
+                'username': 'api-admin',
+                'password': 'ApiAdmin123!',
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.json())
+        self.assertIn('refresh', response.json())
+        old_refresh_token = response.json()['refresh']
+
+        response = self.client.post(
+            reverse('token_refresh'),
+            {'refresh': old_refresh_token},
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.json())
+        self.assertIn('refresh', response.json())
+        refreshed_access_token = response.json()['access']
+
+        response = self.client.post(
+            reverse('token_refresh'),
+            {'refresh': old_refresh_token},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 401)
+
+        response = self.client.post(
+            reverse('api_productos'),
+            {
+                'nombre': 'Producto autenticado',
+                'categoria': 'Herramientas',
+                'precio': 5000,
+            },
+            content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer {}'.format(refreshed_access_token),
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(
+            Producto.objects.filter(nombre='Producto autenticado').exists()
+        )
+
     def test_product_create_returns_created_json_and_rejects_invalid_data(self):
+        access_token = self.get_superuser_access_token()
         response = self.client.post(
             reverse('api_productos'),
             {
@@ -59,6 +157,7 @@ class ProductoApiTests(TestCase):
                 'stock': 6,
             },
             content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer {}'.format(access_token),
         )
 
         self.assertEqual(response.status_code, 201)
@@ -76,6 +175,7 @@ class ProductoApiTests(TestCase):
                 'precio': -1,
             },
             content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer {}'.format(access_token),
         )
 
         self.assertEqual(response.status_code, 400)
@@ -83,12 +183,14 @@ class ProductoApiTests(TestCase):
         self.assertFalse(Producto.objects.filter(nombre='Producto inválido').exists())
 
     def test_product_update_supports_patch_and_put_and_rejects_invalid_data(self):
+        access_token = self.get_superuser_access_token()
         detail_url = reverse('api_producto_detalle', args=[self.active_product.pk])
 
         response = self.client.patch(
             detail_url,
             {'nombre': 'Taladro actualizado'},
             content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer {}'.format(access_token),
         )
 
         self.assertEqual(response.status_code, 200)
@@ -105,6 +207,7 @@ class ProductoApiTests(TestCase):
                 'archivado': self.active_product.archivado,
             },
             content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer {}'.format(access_token),
         )
 
         self.assertEqual(response.status_code, 200)
@@ -116,6 +219,7 @@ class ProductoApiTests(TestCase):
             detail_url,
             {'precio': -1},
             content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer {}'.format(access_token),
         )
 
         self.assertEqual(response.status_code, 400)
@@ -124,8 +228,10 @@ class ProductoApiTests(TestCase):
         self.assertEqual(self.active_product.precio, 41000)
 
     def test_product_delete_returns_no_content_and_removes_product(self):
+        access_token = self.get_superuser_access_token()
         response = self.client.delete(
-            reverse('api_producto_detalle', args=[self.active_product.pk])
+            reverse('api_producto_detalle', args=[self.active_product.pk]),
+            HTTP_AUTHORIZATION='Bearer {}'.format(access_token),
         )
 
         self.assertEqual(response.status_code, 204)
