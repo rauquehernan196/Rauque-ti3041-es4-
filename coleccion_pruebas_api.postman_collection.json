@@ -1,0 +1,871 @@
+{
+  "info": {
+    "_postman_id": "a7c4e910-6b1c-4e2b-9f44-2c1e8b3d1001",
+    "name": "Osorno Herramientas - API Productos JWT",
+    "description": "Colección de pruebas para la API REST de Ferretería (Osorno Herramientas). Cubre lectura pública (listado, detalle existente e inexistente), escritura sin token / token inválido, autenticación JWT (obtain y refresh), creación válida e inválida, actualización (PATCH, PUT y PATCH inválido) y eliminación con verificación posterior.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Lectura Pública",
+      "item": [
+        {
+          "name": "01.1 Listado de productos (GET /api/productos/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111101",
+                "exec": [
+                  "pm.test('Código esperado 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Respuesta es un arreglo JSON de productos', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.length).to.be.above(0);",
+                  "    pm.collectionVariables.set('existing_product_id', String(data[0].id));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/productos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "01.2 Detalle de producto existente (GET /api/productos/1/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111102",
+                "exec": [
+                  "pm.test('Código esperado 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contiene campos del producto', function () {",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item).to.have.property('id');",
+                  "    pm.expect(item).to.have.property('nombre');",
+                  "    pm.expect(item).to.have.property('categoria');",
+                  "    pm.expect(item).to.have.property('precio');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{existing_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{existing_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "01.3 Detalle de producto inexistente (GET /api/productos/999999/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111103",
+                "exec": [
+                  "pm.test('Código esperado 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Contiene mensaje detail', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('detail');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/productos/999999/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "999999",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Seguridad / Escritura sin Token",
+      "item": [
+        {
+          "name": "02.1 Crear producto sin token (POST /api/productos/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111201",
+                "exec": [
+                  "pm.test('Código esperado 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Intento sin token\",\n  \"categoria\": \"Herramientas\",\n  \"precio\": 9990,\n  \"stock\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02.2 Actualizar producto sin token (PATCH /api/productos/1/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111202",
+                "exec": [
+                  "pm.test('Código esperado 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{existing_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{existing_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02.3 Eliminar producto sin token (DELETE /api/productos/1/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111203",
+                "exec": [
+                  "pm.test('Código esperado 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{existing_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{existing_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02.4 Crear producto con token inválido (POST /api/productos/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111204",
+                "exec": [
+                  "pm.test('Código esperado 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer token-invalido-123",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Intento con token falso\",\n  \"categoria\": \"Herramientas\",\n  \"precio\": 9990\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Autenticación JWT",
+      "item": [
+        {
+          "name": "03.1 Obtener par de tokens JWT (POST /api/token/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111301",
+                "exec": [
+                  "pm.test('Código esperado 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Guarda access_token y refresh_token', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('access');",
+                  "    pm.expect(data).to.have.property('refresh');",
+                  "    pm.collectionVariables.set('access_token', data.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.refresh);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "token",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03.2 Refrescar token JWT (POST /api/token/refresh/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111302",
+                "exec": [
+                  "pm.test('Código esperado 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Actualiza access_token y refresh_token rotado', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('access');",
+                  "    pm.expect(data).to.have.property('refresh');",
+                  "    pm.collectionVariables.set('access_token', data.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.refresh);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/refresh/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "token",
+                "refresh",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Escritura Autenticada (CRUD Productos)",
+      "item": [
+        {
+          "name": "04.1 Creación válida de producto (POST /api/productos/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111401",
+                "exec": [
+                  "pm.test('Código esperado 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Retorna producto creado y guarda created_product_id', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('id');",
+                  "    pm.expect(data.nombre).to.eql('Llave Torque Digital 1/2');",
+                  "    pm.collectionVariables.set('created_product_id', String(data.id));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Llave Torque Digital 1/2\",\n  \"categoria\": \"Herramientas Manuales\",\n  \"precio\": 45990,\n  \"stock\": 7,\n  \"imagen\": \"https://images.unsplash.com/photo-1581147036324-c17ac5e9dba0?auto=format&fit=crop&w=900&q=80\",\n  \"archivado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04.2 Creación inválida - precio negativo y campos faltantes (POST /api/productos/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111402",
+                "exec": [
+                  "pm.test('Código esperado 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Retorna errores de validación por campo', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('precio');",
+                  "    pm.expect(data).to.have.property('categoria');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto Inválido\",\n  \"precio\": -500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04.3 Actualización parcial válida (PATCH /api/productos/{{created_product_id}}/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111403",
+                "exec": [
+                  "pm.test('Código esperado 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Precio y stock actualizados correctamente', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.precio).to.eql(49990);",
+                  "    pm.expect(data.stock).to.eql(10);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": 49990,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{created_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{created_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04.4 Actualización completa válida (PUT /api/productos/{{created_product_id}}/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111404",
+                "exec": [
+                  "pm.test('Código esperado 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Nombre y categoría reemplazados', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.nombre).to.eql('Llave Torque Digital Pro 1/2');",
+                  "    pm.expect(data.precio).to.eql(52990);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Llave Torque Digital Pro 1/2\",\n  \"categoria\": \"Herramientas de Precisión\",\n  \"precio\": 52990,\n  \"stock\": 12,\n  \"imagen\": \"https://images.unsplash.com/photo-1581147036324-c17ac5e9dba0?auto=format&fit=crop&w=900&q=80\",\n  \"archivado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{created_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{created_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04.5 Actualización inválida (PATCH /api/productos/{{created_product_id}}/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111405",
+                "exec": [
+                  "pm.test('Código esperado 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Rechaza precio negativo', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('precio');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{created_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{created_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04.6 Eliminación de producto (DELETE /api/productos/{{created_product_id}}/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111406",
+                "exec": [
+                  "pm.test('Código esperado 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{created_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{created_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04.7 Verificar producto eliminado (GET /api/productos/{{created_product_id}}/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "11111111-1111-4111-8111-111111111407",
+                "exec": [
+                  "pm.test('Código esperado 404 Not Found tras eliminación', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/productos/{{created_product_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{created_product_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "Jose",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "Admin123",
+      "type": "string"
+    },
+    {
+      "key": "existing_product_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "created_product_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
