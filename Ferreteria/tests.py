@@ -7,6 +7,49 @@ from .forms import ConsultaClienteForm
 from .models import ConsultaCliente, Producto
 
 
+class ProductoApiTests(TestCase):
+    def setUp(self):
+        self.active_product = Producto.objects.create(
+            nombre='Taladro Percutor',
+            categoria='Herramientas Eléctricas',
+            precio=39990,
+            stock=8,
+            archivado=False,
+        )
+        self.archived_product = Producto.objects.create(
+            nombre='Sierra Manual',
+            categoria='Herramientas Manuales',
+            precio=8990,
+            stock=12,
+            archivado=True,
+        )
+
+    def test_product_list_returns_all_products_as_json(self):
+        response = self.client.get(reverse('api_productos'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        self.assertEqual(
+            {product['id'] for product in response.json()},
+            {self.active_product.pk, self.archived_product.pk},
+        )
+
+    def test_product_detail_returns_json_or_404(self):
+        response = self.client.get(
+            reverse('api_producto_detalle', args=[self.active_product.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        self.assertEqual(response.json()['id'], self.active_product.pk)
+        self.assertEqual(response.json()['nombre'], self.active_product.nombre)
+
+        response = self.client.get(reverse('api_producto_detalle', args=[999999]))
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response['Content-Type'], 'application/json')
+
+
 class DashboardAndProductsTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(

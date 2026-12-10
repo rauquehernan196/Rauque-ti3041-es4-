@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+from rest_framework import generics
 
 from .forms import (
     ClienteLoginForm,
@@ -17,6 +18,17 @@ from .forms import (
     UserEditForm,
 )
 from .models import Producto
+from .serializers import ProductoSerializer
+
+
+class ProductoListAPIView(generics.ListAPIView):
+    queryset = Producto.objects.all()
+    serializer_class = ProductoSerializer
+
+
+class ProductoDetailAPIView(generics.RetrieveAPIView):
+    queryset = Producto.objects.all()
+    serializer_class = ProductoSerializer
 
 
 def index(request):
